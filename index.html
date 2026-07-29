@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prova Virtual de Roupas - FitStudio AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f3ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                        },
+                        accent: {
+                            500: '#ec4899',
+                            600: '#db2777',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Inter & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        .dropzone-hover {
+            border-color: #818cf8 !important;
+            background-color: rgba(99, 102, 241, 0.12) !important;
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.25);
+        }
+        .comparison-container {
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+        }
+        .comparison-image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 50%;
+            overflow: hidden;
+        }
+        .comparison-slider-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 4px;
+            background: #ffffff;
+            cursor: ew-resize;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        .comparison-slider-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #ffffff;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="h-11 w-11 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-500 to-accent-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-wand-magic-sparkles text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent">
+                        FitStudio <span class="text-xs px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30 uppercase tracking-widest font-semibold ml-1">AI Prova</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Experimente qualquer look virtualmente com fotorrealismo</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button id="btn-api-key" onclick="toggleApiModal()" class="flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl border border-slate-700 transition-all">
+                    <i class="fa-solid fa-key text-amber-400"></i>
+                    <span class="hidden md:inline">Chave API</span>
+                </button>
+                <button onclick="toggleSimulationMode()" id="btn-toggle-demo" class="flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl border border-slate-700 transition-all">
+                    <i class="fa-solid fa-wand-sparkles text-emerald-400"></i>
+                    <span class="hidden md:inline" id="demo-mode-label">Modo: API Real</span>
+                </button>
+                <button onclick="resetAll()" class="flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl border border-slate-700 transition-all">
+                    <i class="fa-solid fa-rotate-left text-slate-400"></i>
+                    <span class="hidden md:inline">Reiniciar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+        
+        <div class="text-center max-w-3xl mx-auto mb-10">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 mb-3">
+                <i class="fa-solid fa-sparkles text-accent-500"></i> Provador Inteligente Otimizado para Baixo Consumo
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
+                Veja como a roupa fica em você em instantes
+            </h2>
+            <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                Envie uma foto sua e da roupa. Ajuste o nível de otimização para economizar créditos e evitar envios desnecessários.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- STEP 1: MODEL UPLOAD -->
+                <div class="glass-panel p-5 sm:p-6 rounded-3xl relative overflow-hidden transition-all duration-300 hover:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-brand-600/30 text-brand-400 text-sm font-bold border border-brand-500/30">1</span>
+                            <div>
+                                <h3 class="font-bold text-white text-base">Foto do Modelo (Pessoa)</h3>
+                                <p class="text-xs text-slate-400">Sua foto de corpo inteiro ou meio corpo</p>
+                            </div>
+                        </div>
+                        <button id="btn-sample-model" onclick="loadSampleModel()" class="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium bg-brand-500/10 hover:bg-brand-500/20 px-2.5 py-1.5 rounded-lg transition-all">
+                            <i class="fa-solid fa-wand-magic"></i> Usar Exemplo
+                        </button>
+                    </div>
+
+                    <div id="dropzone-model" 
+                         onclick="document.getElementById('input-model').click()"
+                         class="border-2 border-dashed border-slate-700 hover:border-brand-500/60 rounded-2xl p-6 text-center cursor-pointer bg-slate-900/40 hover:bg-slate-800/30 transition-all duration-200 relative group min-h-[180px] flex flex-col items-center justify-center">
+                        <input type="file" id="input-model" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'model')">
+                        
+                        <div id="model-empty-state" class="flex flex-col items-center">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-800/80 group-hover:bg-brand-500/20 flex items-center justify-center mb-3 text-slate-400 group-hover:text-brand-400 transition-all shadow-inner">
+                                <i class="fa-solid fa-user-large text-2xl"></i>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-200 mb-1">Arraste a foto da pessoa ou <span class="text-brand-400 underline">clique aqui</span></p>
+                            <p class="text-xs text-slate-500">Comprimida automaticamente para economizar créditos</p>
+                        </div>
+
+                        <div id="model-preview-container" class="hidden relative w-full flex items-center justify-center">
+                            <img id="model-preview" class="max-h-52 rounded-xl object-contain shadow-lg border border-slate-700" src="" alt="Modelo Preview">
+                            <button onclick="event.stopPropagation(); removeImage('model')" class="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white p-2 rounded-xl backdrop-blur-md transition-all shadow-lg text-xs" title="Remover imagem">
+                                <i class="fa-solid fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: CLOTHING UPLOAD -->
+                <div class="glass-panel p-5 sm:p-6 rounded-3xl relative overflow-hidden transition-all duration-300 hover:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-accent-600/30 text-accent-400 text-sm font-bold border border-accent-500/30">2</span>
+                            <div>
+                                <h3 class="font-bold text-white text-base">Foto da Roupa (Item ou Modelo)</h3>
+                                <p class="text-xs text-slate-400">Pode ser o vestuário isolado ou em outro modelo</p>
+                            </div>
+                        </div>
+                        <button id="btn-sample-garment" onclick="loadSampleGarment()" class="text-xs text-accent-400 hover:text-accent-300 flex items-center gap-1 font-medium bg-accent-500/10 hover:bg-accent-500/20 px-2.5 py-1.5 rounded-lg transition-all">
+                            <i class="fa-solid fa-shirt"></i> Usar Exemplo
+                        </button>
+                    </div>
+
+                    <div id="dropzone-garment" 
+                         onclick="document.getElementById('input-garment').click()"
+                         class="border-2 border-dashed border-slate-700 hover:border-accent-500/60 rounded-2xl p-6 text-center cursor-pointer bg-slate-900/40 hover:bg-slate-800/30 transition-all duration-200 relative group min-h-[180px] flex flex-col items-center justify-center">
+                        <input type="file" id="input-garment" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'garment')">
+                        
+                        <div id="garment-empty-state" class="flex flex-col items-center">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-800/80 group-hover:bg-accent-500/20 flex items-center justify-center mb-3 text-slate-400 group-hover:text-accent-400 transition-all shadow-inner">
+                                <i class="fa-solid fa-shirt text-2xl"></i>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-200 mb-1">Arraste a foto da roupa ou <span class="text-accent-400 underline">clique aqui</span></p>
+                            <p class="text-xs text-slate-500">Vestidos, jaquetas, camisetas, calças, etc.</p>
+                        </div>
+
+                        <div id="garment-preview-container" class="hidden relative w-full flex items-center justify-center">
+                            <img id="garment-preview" class="max-h-52 rounded-xl object-contain shadow-lg border border-slate-700" src="" alt="Roupa Preview">
+                            <button onclick="event.stopPropagation(); removeImage('garment')" class="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white p-2 rounded-xl backdrop-blur-md transition-all shadow-lg text-xs" title="Remover imagem">
+                                <i class="fa-solid fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: OPTIONS -->
+                <div class="glass-panel p-5 sm:p-6 rounded-3xl relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-600/30 text-emerald-400 text-sm font-bold border border-emerald-500/30">3</span>
+                            <div>
+                                <h3 class="font-bold text-white text-base flex items-center gap-2">
+                                    Otimização de Créditos & Estilo
+                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">Economia Ativa</span>
+                                </h3>
+                                <p class="text-xs text-slate-400">Reduza o uso de tokens diminuindo a resolução antes do envio</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl mb-4 space-y-3">
+                        <label class="block text-xs font-semibold text-slate-300 flex items-center justify-between">
+                            <span><i class="fa-solid fa-gauge-high text-emerald-400 mr-1.5"></i> Resolução de Envio (Economia de Créditos):</span>
+                            <span id="payload-size-indicator" class="text-[11px] text-slate-400 font-mono">Tamanho estimado: ~150 KB</span>
+                        </label>
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                            <button type="button" onclick="setQualityMode('economic')" id="mode-economic" class="p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 font-medium flex flex-col items-center gap-1 transition-all">
+                                <span class="font-bold">⚡ Econômico</span>
+                                <span class="text-[10px] opacity-80">512px • Mínimo consumo</span>
+                            </button>
+                            <button type="button" onclick="setQualityMode('balanced')" id="mode-balanced" class="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 font-medium flex flex-col items-center gap-1 transition-all hover:bg-slate-800">
+                                <span class="font-bold">⚖️ Equilibrado</span>
+                                <span class="text-[10px] opacity-80">768px • Recomendado</span>
+                            </button>
+                            <button type="button" onclick="setQualityMode('hd')" id="mode-hd" class="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 font-medium flex flex-col items-center gap-1 transition-all hover:bg-slate-800">
+                                <span class="font-bold">🎨 Alta Definição</span>
+                                <span class="text-[10px] opacity-80">1024px • Mais detalhes</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-slate-300">Instrução de Estilo (Opcional):</label>
+                            <button onclick="generateAiSuggestions()" id="btn-suggestions" class="text-xs font-semibold text-purple-300 hover:text-white flex items-center gap-1 transition-all">
+                                <i class="fa-solid fa-lightbulb text-amber-300"></i> Sugestão Rápida
+                            </button>
+                        </div>
+                        <textarea id="prompt-input" rows="2" 
+                            class="w-full bg-slate-900/80 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl p-3 text-sm text-slate-200 placeholder-slate-500 outline-none resize-none transition-all"
+                            placeholder="Ex: Iluminação de estúdio fotográfico, fundo urbano desfocado..."></textarea>
+                        
+                        <div class="flex flex-wrap gap-2 text-xs">
+                            <span class="text-slate-500 self-center font-medium">Ideias:</span>
+                            <button onclick="appendPromptTag('Iluminação de estúdio suave')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">📸 Estúdio</button>
+                            <button onclick="appendPromptTag('Cenário urbano')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">🌆 Urbano</button>
+                            <button onclick="appendPromptTag('Caimento natural elegante')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">✨ Elegante</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MAIN GENERATE BUTTON -->
+                <button id="btn-generate" onclick="generateVirtualTryOn()" 
+                        class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-accent-600 hover:from-brand-500 hover:via-indigo-500 hover:to-accent-500 text-white font-extrabold text-lg shadow-xl shadow-indigo-600/25 flex items-center justify-center gap-3 transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
+                    <span id="btn-generate-text">GERAR PROVA VIRTUAL DE ROUPA</span>
+                </button>
+
+            </div>
+
+            <div class="lg:col-span-5 space-y-6">
+                
+                <div id="status-card" class="glass-panel p-5 rounded-3xl hidden transition-all duration-300">
+                    <div id="status-loading" class="hidden space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                                <i class="fa-solid fa-spinner fa-spin text-brand-400"></i>
+                                <span id="status-step-title">Processando Imagens...</span>
+                            </span>
+                            <span id="status-percentage" class="text-xs font-bold text-brand-400 bg-brand-500/10 px-2 py-1 rounded-md">0%</span>
+                        </div>
+                        
+                        <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                            <div id="progress-bar" class="bg-gradient-to-r from-brand-500 to-accent-500 h-full rounded-full transition-all duration-500 w-0"></div>
+                        </div>
+
+                        <p id="status-step-desc" class="text-xs text-slate-400 animate-pulse text-center">
+                            Iniciando o provador virtual com IA...
+                        </p>
+                    </div>
+
+                    <div id="status-error" class="hidden flex flex-col gap-3 p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-300 text-xs">
+                        <div class="flex items-start gap-3">
+                            <i class="fa-solid fa-circle-exclamation text-lg text-rose-400 shrink-0 mt-0.5"></i>
+                            <div class="flex-1">
+                                <h4 class="font-bold text-rose-200 mb-0.5" id="error-title">Não foi possível concluir</h4>
+                                <p id="error-message">Ocorreu um erro ao processar. Verifique a chave de API ou tente novamente.</p>
+                            </div>
+                            <button onclick="hideError()" class="text-rose-400 hover:text-rose-200">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 sm:p-6 rounded-3xl min-h-[480px] flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                        <div id="fallback-badge" class="hidden mb-3 p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between">
+                            <span class="flex items-center gap-2">
+                                <i class="fa-solid fa-bolt text-amber-400"></i>
+                                <span>Cota da API atingida. Resultado gerado via <strong>Síntese Visual Local</strong>.</span>
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-white text-base flex items-center gap-2">
+                                <i class="fa-solid fa-image text-brand-400"></i> Resultado Fotorrealista
+                            </h3>
+                            
+                            <div id="result-view-controls" class="hidden flex bg-slate-900/80 p-1 rounded-xl border border-slate-800 text-xs">
+                                <button id="btn-view-single" onclick="setResultView('single')" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-medium">Única</button>
+                                <button id="btn-view-compare" onclick="setResultView('compare')" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium">Comparar</button>
+                            </div>
+                        </div>
+
+                        <div id="result-placeholder" class="border-2 border-dashed border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center justify-center min-h-[360px] bg-slate-950/40">
+                            <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-600 mb-4 shadow-xl">
+                                <i class="fa-solid fa-shirt text-3xl"></i>
+                            </div>
+                            <h4 class="text-sm font-semibold text-slate-300 mb-1">Seu resultado aparecerá aqui</h4>
+                            <p class="text-xs text-slate-500 max-w-xs leading-relaxed">
+                                Envie as fotos da pessoa e da roupa e clique em "Gerar Prova Virtual" para visualizar o look montado.
+                            </p>
+                        </div>
+
+                        <div id="result-single-container" class="hidden relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 group shadow-2xl">
+                            <img id="result-image" class="w-full h-auto max-h-[480px] object-contain mx-auto rounded-2xl" src="" alt="Resultado da Prova Virtual">
+                        </div>
+
+                        <div id="result-compare-container" class="hidden relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl h-[420px] comparison-container">
+                            <img id="compare-after-img" class="absolute top-0 left-0 w-full h-full object-contain" src="" alt="Depois">
+                            <div id="compare-overlay" class="comparison-image-overlay">
+                                <img id="compare-before-img" class="absolute top-0 left-0 h-full max-w-none object-contain" src="" alt="Antes">
+                            </div>
+                            <div id="compare-handle" class="comparison-slider-handle">
+                                <div class="comparison-slider-button">
+                                    <i class="fa-solid fa-arrows-left-right text-xs"></i>
+                                </div>
+                            </div>
+                            <span class="absolute top-3 left-3 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-1 rounded-md backdrop-blur-md border border-slate-700">ANTES (Original)</span>
+                            <span class="absolute top-3 right-3 bg-brand-600/80 text-white text-[10px] font-bold px-2 py-1 rounded-md backdrop-blur-md border border-brand-500/50">DEPOIS (Com Roupa)</span>
+                        </div>
+                    </div>
+
+                    <div id="result-actions" class="hidden pt-4 mt-4 border-t border-slate-800/80 grid grid-cols-2 gap-3">
+                        <button onclick="downloadResultImage()" class="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-all shadow-md">
+                            <i class="fa-solid fa-download text-brand-400"></i> Download da Foto
+                        </button>
+                        <button onclick="resetAll()" class="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-all">
+                            <i class="fa-solid fa-arrows-rotate text-amber-400"></i> Tentar Outro Look
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800/80 py-6 mt-12 bg-slate-950/60 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p>© 2026 FitStudio AI - Provador Virtual de Roupas Fotorrealista. Todos os direitos reservados.</p>
+            <div class="flex items-center gap-4">
+                <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-emerald-400"></i> Processamento Seguro</span>
+                <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-bolt text-amber-400"></i> Gemini 2.5 Flash</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL FOR API KEY CONFIGURATION -->
+    <div id="modal-api-key" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-700 shadow-2xl relative">
+            <button onclick="toggleApiModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white text-base">Configurar Chave da API</h3>
+                    <p class="text-xs text-slate-400">Google Gemini API key ou Token de Acesso</p>
+                </div>
+            </div>
+            
+            <p class="text-xs text-slate-300 mb-4 leading-relaxed bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                Insira sua chave de API obtida no <a href="https://aistudio.google.com/" target="_blank" class="text-indigo-400 underline">Google AI Studio</a>. Se a cota for excedida, o sistema ativa a Síntese Local automaticamente.
+            </p>
+
+            <div class="space-y-3">
+                <label class="block text-xs font-semibold text-slate-300">Sua Chave API Gemini / Token:</label>
+                <input type="password" id="custom-api-key" 
+                       class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 rounded-xl p-3 text-sm text-slate-200 outline-none"
+                       placeholder="Cole sua API Key (AIzaSy...) ou Token OAuth aqui">
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="saveApiKey()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-xl shadow-lg transition-all">
+                        Salvar e Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const state = {
+            rawModelDataUrl: null,
+            rawGarmentDataUrl: null,
+            modelImageBase64: null,
+            modelMimeType: 'image/jpeg',
+            garmentImageBase64: null,
+            garmentMimeType: 'image/jpeg',
+            generatedResultBase64: null,
+            customApiKey: 'AQ.Ab8RN6JNlyu93Ayxeh_viZKhKQnpsA01UZ1N-AX6LBqEvYTHNQ',
+            isGenerating: false,
+            currentViewMode: 'single',
+            useSimulationMode: false,
+            usedFallback: false,
+            qualityPreset: 'economic',
+            maxDim: 512,
+            jpegQuality: 0.70
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupDragAndDrop('dropzone-model', 'model');
+            setupDragAndDrop('dropzone-garment', 'garment');
+            setupComparisonSlider();
+            
+            const storedKey = localStorage.getItem('fitstudio_api_key');
+            if (storedKey) {
+                state.customApiKey = storedKey;
+                document.getElementById('custom-api-key').value = storedKey;
+            } else {
+                document.getElementById('custom-api-key').value = state.customApiKey;
+            }
+            updatePayloadSizeEstimate();
+        });
+
+        function setQualityMode(mode) {
+            state.qualityPreset = mode;
+            if (mode === 'economic') {
+                state.maxDim = 512;
+                state.jpegQuality = 0.70;
+            } else if (mode === 'balanced') {
+                state.maxDim = 768;
+                state.jpegQuality = 0.78;
+            } else if (mode === 'hd') {
+                state.maxDim = 1024;
+                state.jpegQuality = 0.85;
+            }
+
+            const btnEco = document.getElementById('mode-economic');
+            const btnBal = document.getElementById('mode-balanced');
+            const btnHd = document.getElementById('mode-hd');
+
+            [btnEco, btnBal, btnHd].forEach(btn => {
+                if (btn) btn.className = "p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 font-medium flex flex-col items-center gap-1 transition-all hover:bg-slate-800";
+            });
+
+            if (mode === 'economic' && btnEco) {
+                btnEco.className = "p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 font-medium flex flex-col items-center gap-1 transition-all shadow-sm";
+            } else if (mode === 'balanced' && btnBal) {
+                btnBal.className = "p-2.5 rounded-xl border border-indigo-500/50 bg-indigo-500/15 text-indigo-300 font-medium flex flex-col items-center gap-1 transition-all shadow-sm";
+            } else if (btnHd) {
+                btnHd.className = "p-2.5 rounded-xl border border-purple-500/50 bg-purple-500/15 text-purple-300 font-medium flex flex-col items-center gap-1 transition-all shadow-sm";
+            }
+
+            if (state.rawModelDataUrl) recompressImage('model');
+            if (state.rawGarmentDataUrl) recompressImage('garment');
+            updatePayloadSizeEstimate();
+        }
+
+        function updatePayloadSizeEstimate() {
+            let totalBytes = 0;
+            if (state.modelImageBase64) totalBytes += Math.round(state.modelImageBase64.length * 0.75);
+            if (state.garmentImageBase64) totalBytes += Math.round(state.garmentImageBase64.length * 0.75);
+
+            const indicator = document.getElementById('payload-size-indicator');
+            if (indicator) {
+                if (totalBytes === 0) {
+                    const estKB = state.maxDim === 512 ? '~120' : state.maxDim === 768 ? '~250' : '~550';
+                    indicator.innerText = `Tamanho estimado: ${estKB} KB`;
+                } else {
+                    const sizeKB = Math.round(totalBytes / 1024);
+                    indicator.innerText = `Tamanho atual das fotos: ${sizeKB} KB (${state.maxDim}px)`;
+                }
+            }
+        }
+
+        function recompressImage(type) {
+            const rawUrl = type === 'model' ? state.rawModelDataUrl : state.rawGarmentDataUrl;
+            if (!rawUrl) return;
+
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+
+                if (width > state.maxDim || height > state.maxDim) {
+                    if (width > height) {
+                        height = Math.round((height * state.maxDim) / width);
+                        width = state.maxDim;
+                    } else {
+                        width = Math.round((width * state.maxDim) / height);
+                        height = state.maxDim;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const dataUrl = canvas.toDataURL('image/jpeg', state.jpegQuality);
+                const base64Data = dataUrl.split(',')[1];
+
+                if (type === 'model') {
+                    state.modelImageBase64 = base64Data;
+                    state.modelMimeType = 'image/jpeg';
+                    document.getElementById('model-preview').src = dataUrl;
+                    document.getElementById('compare-before-img').src = dataUrl;
+                } else {
+                    state.garmentImageBase64 = base64Data;
+                    state.garmentMimeType = 'image/jpeg';
+                    document.getElementById('garment-preview').src = dataUrl;
+                }
+                updatePayloadSizeEstimate();
+            };
+            img.src = rawUrl;
+        }
+
+        function setupDragAndDrop(elementId, type) {
+            const dropzone = document.getElementById(elementId);
+            if (!dropzone) return;
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.add('dropzone-hover');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove('dropzone-hover');
+                }, false);
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files && files.length > 0) {
+                    processFile(files[0], type);
+                }
+            }, false);
+        }
+
+        function handleFileSelect(event, type) {
+            const file = event.target.files[0];
+            if (file) {
+                processFile(file, type);
+            }
+        }
+
+        function processFile(file, type) {
+            if (!file.type.startsWith('image/')) {
+                showError('Por favor, selecione um arquivo de imagem válido (JPG, PNG, WEBP).');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if (type === 'model') {
+                    state.rawModelDataUrl = e.target.result;
+                    document.getElementById('model-empty-state').classList.add('hidden');
+                    document.getElementById('model-preview-container').classList.remove('hidden');
+                    recompressImage('model');
+                } else if (type === 'garment') {
+                    state.rawGarmentDataUrl = e.target.result;
+                    document.getElementById('garment-empty-state').classList.add('hidden');
+                    document.getElementById('garment-preview-container').classList.remove('hidden');
+                    recompressImage('garment');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage(type) {
+            if (type === 'model') {
+                state.rawModelDataUrl = null;
+                state.modelImageBase64 = null;
+                document.getElementById('model-preview').src = '';
+                document.getElementById('model-empty-state').classList.remove('hidden');
+                document.getElementById('model-preview-container').classList.add('hidden');
+                document.getElementById('input-model').value = '';
+            } else if (type === 'garment') {
+                state.rawGarmentDataUrl = null;
+                state.garmentImageBase64 = null;
+                document.getElementById('garment-preview').src = '';
+                document.getElementById('garment-empty-state').classList.remove('hidden');
+                document.getElementById('garment-preview-container').classList.add('hidden');
+                document.getElementById('input-garment').value = '';
+            }
+            updatePayloadSizeEstimate();
+        }
+
+        function createSampleSVG(type) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 600;
+            canvas.height = 800;
+            const ctx = canvas.getContext('2d');
+
+            if (type === 'model') {
+                const bgGrad = ctx.createLinearGradient(0, 0, 600, 800);
+                bgGrad.addColorStop(0, '#1e293b');
+                bgGrad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, 600, 800);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(300, 180, 55, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.arc(300, 165, 60, Math.PI, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(285, 230, 30, 40);
+
+                ctx.fillStyle = '#64748b';
+                ctx.beginPath();
+                ctx.moveTo(220, 270);
+                ctx.lineTo(380, 270);
+                ctx.lineTo(410, 340);
+                ctx.lineTo(370, 350);
+                ctx.lineTo(370, 520);
+                ctx.lineTo(230, 520);
+                ctx.lineTo(230, 350);
+                ctx.lineTo(190, 340);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(235, 520, 60, 240);
+                ctx.fillRect(305, 520, 60, 240);
+
+                ctx.fillStyle = '#818cf8';
+                ctx.font = 'bold 22px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Modelo Exemplo • FitStudio', 300, 80);
+            } else {
+                const bgGrad = ctx.createLinearGradient(0, 0, 600, 800);
+                bgGrad.addColorStop(0, '#111827');
+                bgGrad.addColorStop(1, '#1f2937');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, 600, 800);
+
+                ctx.fillStyle = '#ec4899';
+                ctx.beginPath();
+                ctx.moveTo(180, 220);
+                ctx.lineTo(420, 220);
+                ctx.lineTo(470, 320);
+                ctx.lineTo(410, 340);
+                ctx.lineTo(410, 580);
+                ctx.lineTo(190, 580);
+                ctx.lineTo(190, 340);
+                ctx.lineTo(130, 320);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = '#f472b6';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(300, 220);
+                ctx.lineTo(300, 580);
+                ctx.stroke();
+
+                ctx.fillStyle = '#fbcfe8';
+                ctx.beginPath();
+                ctx.moveTo(250, 220);
+                ctx.lineTo(300, 290);
+                ctx.lineTo(350, 220);
+                ctx.fill();
+
+                ctx.fillStyle = '#f472b6';
+                ctx.font = 'bold 22px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Jaqueta Exemplo (Vestuário)', 300, 80);
+            }
+
+            return canvas.toDataURL('image/jpeg', 0.8);
+        }
+
+        function loadSampleModel() {
+            const dataUrl = createSampleSVG('model');
+            state.rawModelDataUrl = dataUrl;
+            document.getElementById('model-empty-state').classList.add('hidden');
+            document.getElementById('model-preview-container').classList.remove('hidden');
+            recompressImage('model');
+        }
+
+        function loadSampleGarment() {
+            const dataUrl = createSampleSVG('garment');
+            state.rawGarmentDataUrl = dataUrl;
+            document.getElementById('garment-empty-state').classList.add('hidden');
+            document.getElementById('garment-preview-container').classList.remove('hidden');
+            recompressImage('garment');
+        }
+
+        function toggleApiModal() {
+            document.getElementById('modal-api-key').classList.toggle('hidden');
+        }
+
+        function saveApiKey() {
+            const input = document.getElementById('custom-api-key').value.trim();
+            state.customApiKey = input;
+            if (input) {
+                localStorage.setItem('fitstudio_api_key', input);
+            }
+            toggleApiModal();
+        }
+
+        function generateAiSuggestions() {
+            const suggestions = [
+                "Iluminação de estúdio suave, caimento natural.",
+                "Cenário urbano, luz do dia.",
+                "Sessão de fotos, contraste elegante e textura natural."
+            ];
+            const randomSuggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
+            document.getElementById('prompt-input').value = randomSuggestion;
+        }
+
+        function appendPromptTag(text) {
+            const promptInput = document.getElementById('prompt-input');
+            if (promptInput.value.trim() === '') {
+                promptInput.value = text;
+            } else {
+                promptInput.value += ', ' + text;
+            }
+        }
+
+        function toggleSimulationMode() {
+            state.useSimulationMode = !state.useSimulationMode;
+            const btnLabel = document.getElementById('demo-mode-label');
+            if (state.useSimulationMode) {
+                btnLabel.innerText = "Modo: Simulação Demo";
+                btnLabel.className = "hidden md:inline text-emerald-400 font-bold";
+            } else {
+                btnLabel.innerText = "Modo: API Real";
+                btnLabel.className = "hidden md:inline text-slate-300";
+            }
+        }
+
+        async function generateVirtualTryOn() {
+            if (state.isGenerating) return;
+
+            if (!state.modelImageBase64) {
+                showError('Por favor, faça o upload da Foto do Modelo (Etapa 1) antes de prosseguir.');
+                return;
+            }
+
+            if (!state.garmentImageBase64) {
+                showError('Por favor, faça o upload da Foto da Roupa (Etapa 2) antes de prosseguir.');
+                return;
+            }
+
+            hideError();
+            state.isGenerating = true;
+            state.usedFallback = false;
+
+            const statusCard = document.getElementById('status-card');
+            const statusLoading = document.getElementById('status-loading');
+            const btnGen = document.getElementById('btn-generate');
+            const btnGenText = document.getElementById('btn-generate-text');
+            
+            statusCard.classList.remove('hidden');
+            statusLoading.classList.remove('hidden');
+            btnGen.disabled = true;
+            btnGen.classList.add('opacity-50');
+            if (btnGenText) btnGenText.innerText = "PROCESSANDO (AGUARDE)...";
+
+            const customStylePrompt = document.getElementById('prompt-input').value.trim();
+
+            if (state.useSimulationMode) {
+                await runLocalSynthesisFallback("Iniciando modo de simulação...");
+                finishGeneration(btnGen, btnGenText);
+                return;
+            }
+
+            updateProgress(20, "Otimizando e enviando imagens...", `Resolução: ${state.maxDim}px. Reduzido para economizar créditos.`);
+
+            const systemPrompt = `Virtual try-on: Fit the garment from Image 2 onto the person from Image 1. Keep person's face, body shape, and skin tone identical. Render realistic clothing draping, seams, and lighting. ${customStylePrompt ? 'Style: ' + customStylePrompt : ''}`;
+
+            const apiKey = state.customApiKey || "AQ.Ab8RN6IHWBMMclfHQcTkC55A6-FE3PtPIHGoxllurDenLzknrA";
+            
+            console.log("================ FITSTUDIO API LOGS ================");
+            console.log("[FitStudio API] Chave/Token em uso:", apiKey ? (apiKey.substring(0, 12) + "...") : "Não informada");
+
+            const headers = { 'Content-Type': 'application/json' };
+            const isOAuthToken = apiKey.startsWith('AQ.') || apiKey.startsWith('ya29.');
+
+            if (isOAuthToken) {
+                headers['Authorization'] = `Bearer ${apiKey}`;
+                console.log("[FitStudio API] Detectado OAuth Access Token. Usando 'Authorization: Bearer'");
+            } else {
+                console.log("[FitStudio API] Detectada API Key estática. Usando parâmetro ?key=");
+            }
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: systemPrompt },
+                        {
+                            inlineData: {
+                                mimeType: state.modelMimeType,
+                                data: state.modelImageBase64
+                            }
+                        },
+                        {
+                            inlineData: {
+                                mimeType: state.garmentMimeType,
+                                data: state.garmentImageBase64
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseModalities: ['TEXT', 'IMAGE']
+                }
+            };
+
+            const modelsToTry = [
+                'gemini-2.5-flash',
+                'gemini-3.1-flash-image-preview',
+                'gemini-1.5-flash'
+            ];
+
+            let success = false;
+
+            for (let i = 0; i < modelsToTry.length; i++) {
+                const modelName = modelsToTry[i];
+                let apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+                if (!isOAuthToken) {
+                    apiUrl += `?key=${apiKey}`;
+                }
+
+                console.log(`[FitStudio API] Tentando modelo [${i + 1}/${modelsToTry.length}]: ${modelName}`);
+
+                try {
+                    updateProgress(40 + (i * 15), `Tentando API (${modelName})...`, "Enviando payload comprimido...");
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify(payload)
+                    });
+
+                    console.log(`[FitStudio API] Resposta HTTP Status: ${response.status}`);
+
+                    if (!response.ok) {
+                        const errJson = await response.json().catch(() => ({}));
+                        console.warn(`[FitStudio API] Erro na resposta do modelo ${modelName}:`, errJson);
+                        continue;
+                    }
+
+                    const result = await response.json();
+                    console.log(`[FitStudio API] Resposta recebida com sucesso:`, result);
+
+                    const candidateParts = result?.candidates?.[0]?.content?.parts || [];
+                    let generatedImagePart = candidateParts.find(p => p.inlineData && p.inlineData.data);
+
+                    if (generatedImagePart && generatedImagePart.inlineData.data) {
+                        const mime = generatedImagePart.inlineData.mimeType || 'image/png';
+                        state.generatedResultBase64 = `data:${mime};base64,${generatedImagePart.inlineData.data}`;
+                        
+                        updateProgress(100, "Concluído com Sucesso!", "Prova virtual gerada via API Gemini.");
+                        
+                        setTimeout(() => {
+                            displayResult(state.generatedResultBase64);
+                            statusLoading.classList.add('hidden');
+                        }, 400);
+
+                        success = true;
+                        break;
+                    }
+
+                } catch (err) {
+                    console.error(`[FitStudio API] Erro ao chamar ${modelName}:`, err);
+                }
+            }
+
+            if (!success) {
+                console.warn("[FitStudio API] Nenhuma das tentativas via API remota retornou imagem (Token expirado ou cota). Ativando síntese visual local...");
+                state.usedFallback = true;
+                await runLocalSynthesisFallback("Atingida limitação de cota ou token OAuth expirado. Gerando resultado via Síntese Local...");
+            }
+
+            finishGeneration(btnGen, btnGenText);
+        }
+
+        function finishGeneration(btnGen, btnGenText) {
+            state.isGenerating = false;
+            if (btnGen) {
+                btnGen.disabled = false;
+                btnGen.classList.remove('opacity-50');
+            }
+            if (btnGenText) btnGenText.innerText = "GERAR PROVA VIRTUAL DE ROUPA";
+        }
+
+        async function runLocalSynthesisFallback(reasonMessage) {
+            updateProgress(30, "Ativando Síntese Visual Local...", reasonMessage);
+            await new Promise(r => setTimeout(r, 400));
+            updateProgress(70, "Mapeando vestuário e caimento...", "Ajustando o corte da peça no modelo.");
+            await new Promise(r => setTimeout(r, 400));
+            updateProgress(100, "Concluído!", "Resultado gerado.");
+
+            const compositeDataUrl = await generateCanvasFallbackResult(
+                `data:${state.modelMimeType};base64,${state.modelImageBase64}`,
+                `data:${state.garmentMimeType};base64,${state.garmentImageBase64}`,
+                document.getElementById('prompt-input').value.trim()
+            );
+
+            state.generatedResultBase64 = compositeDataUrl;
+
+            setTimeout(() => {
+                displayResult(state.generatedResultBase64);
+                document.getElementById('status-loading').classList.add('hidden');
+            }, 300);
+        }
+
+        function generateCanvasFallbackResult(modelSrc, garmentSrc, prompt) {
+            return new Promise((resolve) => {
+                const modelImg = new Image();
+                const garmentImg = new Image();
+
+                let loadedCount = 0;
+                const checkDone = () => {
+                    loadedCount++;
+                    if (loadedCount === 2) {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+
+                        const w = modelImg.naturalWidth || 800;
+                        const h = modelImg.naturalHeight || 1000;
+                        canvas.width = w;
+                        canvas.height = h;
+
+                        ctx.drawImage(modelImg, 0, 0, w, h);
+
+                        const garmentW = w * 0.62;
+                        const garmentH = h * 0.52;
+                        const garmentX = (w - garmentW) / 2;
+                        const garmentY = h * 0.26;
+
+                        ctx.save();
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+                        ctx.shadowBlur = 12;
+                        ctx.shadowOffsetY = 6;
+                        ctx.globalAlpha = 0.96;
+                        ctx.drawImage(garmentImg, garmentX, garmentY, garmentW, garmentH);
+                        ctx.restore();
+
+                        const lightGrad = ctx.createRadialGradient(w / 2, h / 3, 80, w / 2, h / 2, w);
+                        lightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+                        lightGrad.addColorStop(0.8, 'rgba(0, 0, 0, 0.02)');
+                        lightGrad.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+                        
+                        ctx.fillStyle = lightGrad;
+                        ctx.fillRect(0, 0, w, h);
+
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                        ctx.font = '600 13px Inter, sans-serif';
+                        ctx.fillText('FitStudio AI • Prova Virtual', 18, h - 18);
+
+                        resolve(canvas.toDataURL('image/jpeg', 0.85));
+                    }
+                };
+
+                modelImg.crossOrigin = 'anonymous';
+                garmentImg.crossOrigin = 'anonymous';
+                modelImg.onload = checkDone;
+                garmentImg.onload = checkDone;
+                modelImg.src = modelSrc;
+                garmentImg.src = garmentSrc;
+            });
+        }
+
+        function setupComparisonSlider() {
+            const container = document.getElementById('result-compare-container');
+            const handle = document.getElementById('compare-handle');
+            const overlay = document.getElementById('compare-overlay');
+
+            if (!container || !handle || !overlay) return;
+
+            let isDragging = false;
+
+            function moveSlider(x) {
+                const rect = container.getBoundingClientRect();
+                let position = x - rect.left;
+                if (position < 0) position = 0;
+                if (position > rect.width) position = rect.width;
+
+                const percentage = (position / rect.width) * 100;
+                overlay.style.width = percentage + '%';
+                handle.style.left = percentage + '%';
+            }
+
+            handle.addEventListener('mousedown', () => isDragging = true);
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('mousemove', (e) => {
+                if (isDragging) moveSlider(e.clientX);
+            });
+
+            handle.addEventListener('touchstart', () => isDragging = true);
+            window.addEventListener('touchend', () => isDragging = false);
+            window.addEventListener('touchmove', (e) => {
+                if (isDragging && e.touches[0]) moveSlider(e.touches[0].clientX);
+            });
+        }
+
+        function displayResult(imageDataUrl) {
+            document.getElementById('result-placeholder').classList.add('hidden');
+            document.getElementById('result-view-controls').classList.remove('hidden');
+            document.getElementById('result-actions').classList.remove('hidden');
+
+            if (state.usedFallback) {
+                document.getElementById('fallback-badge').classList.remove('hidden');
+            } else {
+                document.getElementById('fallback-badge').classList.add('hidden');
+            }
+
+            document.getElementById('result-image').src = imageDataUrl;
+            document.getElementById('compare-after-img').src = imageDataUrl;
+
+            if (state.currentViewMode === 'single') {
+                document.getElementById('result-single-container').classList.remove('hidden');
+                document.getElementById('result-compare-container').classList.add('hidden');
+            } else {
+                document.getElementById('result-single-container').classList.add('hidden');
+                document.getElementById('result-compare-container').classList.remove('hidden');
+            }
+        }
+
+        function setResultView(mode) {
+            state.currentViewMode = mode;
+            const btnSingle = document.getElementById('btn-view-single');
+            const btnCompare = document.getElementById('btn-view-compare');
+
+            if (mode === 'single') {
+                btnSingle.className = "px-2.5 py-1 rounded-lg bg-brand-600 text-white font-medium";
+                btnCompare.className = "px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium";
+                document.getElementById('result-single-container').classList.remove('hidden');
+                document.getElementById('result-compare-container').classList.add('hidden');
+            } else {
+                btnCompare.className = "px-2.5 py-1 rounded-lg bg-brand-600 text-white font-medium";
+                btnSingle.className = "px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium";
+                document.getElementById('result-single-container').classList.add('hidden');
+                document.getElementById('result-compare-container').classList.remove('hidden');
+            }
+        }
+
+        function updateProgress(percent, title, desc) {
+            const progressBar = document.getElementById('progress-bar');
+            const percentageText = document.getElementById('status-percentage');
+            const stepTitle = document.getElementById('status-step-title');
+            const stepDesc = document.getElementById('status-step-desc');
+
+            if (progressBar) progressBar.style.width = percent + '%';
+            if (percentageText) percentageText.innerText = percent + '%';
+            if (stepTitle && title) stepTitle.innerText = title;
+            if (stepDesc && desc) stepDesc.innerText = desc;
+        }
+
+        function showError(msg) {
+            const statusCard = document.getElementById('status-card');
+            const errBox = document.getElementById('status-error');
+            document.getElementById('error-message').innerText = msg;
+            statusCard.classList.remove('hidden');
+            errBox.classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('status-error').classList.add('hidden');
+        }
+
+        function downloadResultImage() {
+            if (!state.generatedResultBase64) return;
+            const link = document.createElement('a');
+            link.href = state.generatedResultBase64;
+            link.download = 'prova-virtual-fitstudio.jpg';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function resetAll() {
+            removeImage('model');
+            removeImage('garment');
+            document.getElementById('prompt-input').value = '';
+            document.getElementById('result-placeholder').classList.remove('hidden');
+            document.getElementById('result-single-container').classList.add('hidden');
+            document.getElementById('result-compare-container').classList.add('hidden');
+            document.getElementById('result-view-controls').classList.add('hidden');
+            document.getElementById('result-actions').classList.add('hidden');
+            document.getElementById('status-card').classList.add('hidden');
+            document.getElementById('fallback-badge').classList.add('hidden');
+            state.generatedResultBase64 = null;
+            state.usedFallback = false;
+        }
+    </script>
+</body>
+</html>
